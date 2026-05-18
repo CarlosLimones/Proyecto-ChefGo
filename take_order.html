@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TPV Restaurante | Toma de Pedido</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* ======================================================= */
+        /* RESET & BASE */
+        /* ======================================================= */
+        :root {
+            --bg-color: #f4f7f6;
+            --text-color: #2c3e50;
+            --primary-color: #E74C3C;
+            --secondary-color: #3498db;
+            --white: #fff;
+            --white-color: #fff;
+            --light-bg: #f4f7f6;
+            --dark-color: #2c3e50;
+            --primary-red: #E74C3C;
+            --green-success: #27ae60;
+        }
+
+        body { 
+            font-family: 'Roboto', Arial, sans-serif; 
+            background-color: var(--bg-color); 
+            margin: 0; 
+            padding: 0; 
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column; 
+        }
+        
+        /* ======================================================= */
+        /* HEADER (BARRA ROJA) */
+        /* ======================================================= */
+        .header-bar {
+            background-color: var(--primary-color);
+            color: var(--white);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header-bar h1 {
+            margin: 0;
+            font-size: 1.5em;
+            font-weight: 700;
+        }
+
+        .btn-nav {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: var(--white-color);
+            border: 1px solid var(--white-color);
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+            text-decoration: none;
+            font-size: 0.9em;
+        }
+
+        .btn-nav:hover {
+            background-color: var(--white-color);
+            color: var(--primary-red);
+        }
+
+        /* ======================================================= */
+        /* MAIN CONTAINER (GRID) */
+        /* ======================================================= */
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 20px;
+            padding: 20px;
+            flex-grow: 1;
+        }
+
+        /* Seccion Izquierda: Menu */
+        .menu-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+            align-content: start;
+        }
+
+        /* Tarjeta de Platillo */
+        .item-card {
+            background-color: var(--white-color);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .item-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+            border-color: var(--primary-color);
+        }
+
+        .item-card h3 {
+            margin: 10px 0 5px 0;
+            color: var(--text-color);
+            font-size: 1.1em;
+        }
+
+        .item-card .price {
+            color: var(--primary-color);
+            font-weight: bold;
+            font-size: 1.25em;
+            margin-bottom: 5px;
+        }
+
+        .item-card .stock {
+            font-size: 0.85em;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        /* ======================================================= */
+        /* BOTONES DE FILTRO */
+        /* ======================================================= */
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: var(--white);
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .filter-btn {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            border: 2px solid var(--bg-color);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9em;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover {
+            background-color: var(--primary-color);
+            color: var(--white);
+            border-color: var(--primary-color);
+        }
+
+        .filter-btn.active {
+            background-color: var(--primary-color);
+            color: var(--white);
+            border-color: var(--primary-color);
+        }
+
+        /* ======================================================= */
+        /* MODAL DEL TICKET */
+        /* ======================================================= */
+        .ticket-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .ticket-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: var(--white-color);
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from { 
+                opacity: 0;
+                transform: translate(-50%, -60%);
+            }
+            to { 
+                opacity: 1;
+                transform: translate(-50%, -50%);
+            }
+        }
+
+        .ticket-header {
+            text-align: center;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .ticket-header h2 {
+            color: var(--primary-color);
+            margin: 0;
+            font-size: 1.8em;
+        }
+
+        .ticket-header p {
+            color: #7f8c8d;
+            margin: 5px 0 0 0;
+            font-size: 0.9em;
+        }
+
+        .ticket-body {
+            margin-bottom: 20px;
+        }
+
+        .ticket-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .ticket-item:last-child {
+            border-bottom: none;
+        }
+
+        .ticket-total {
+            font-weight: bold;
+            font-size: 1.2em;
+            color: var(--primary-red);
+            border-top: 2px solid var(--light-bg);
+            padding-top: 15px;
+            margin-top: 15px;
+        }
+
+        .ticket-footer {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .btn-close-ticket {
+            background-color: var(--primary-red);
+            color: var(--white-color);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1em;
+            transition: background-color 0.2s;
+        }
+
+        .btn-close-ticket:hover {
+            background-color: #c0392b;
+        }
+
+        body.dark-mode .ticket-modal {
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        body.dark-mode .ticket-content {
+            background-color: #111;
+            color: #fff;
+            border: 1px solid #333;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+        }
+
+        body.dark-mode .ticket-header,
+        body.dark-mode .ticket-footer {
+            background: #141414;
+        }
+
+        body.dark-mode .ticket-header p {
+            color: #ccc;
+        }
+
+        body.dark-mode .ticket-item {
+            border-bottom: 1px solid #2a2a2a;
+        }
+
+        body.dark-mode .ticket-total {
+            border-top-color: #333;
+            color: var(--primary-color);
+        }
+
+        body.dark-mode .btn-close-ticket {
+            background-color: var(--primary-color);
+            color: #fff;
+        }
+
+        /* Seccion Derecha: Pedido Lateral (Sidebar) */
+        .order-sidebar {
+            background-color: var(--white-color);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 20px;
+            height: calc(100vh - 120px);
+        }
+
+        .order-sidebar h2 {
+            margin-top: 0;
+            color: var(--dark-color);
+            border-bottom: 2px solid var(--light-bg);
+            padding-bottom: 10px;
+        }
+
+        .mesa-selector {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            margin-bottom: 15px;
+            font-size: 1em;
+            background-color: var(--light-bg);
+        }
+
+        .order-list {
+            flex-grow: 1;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            padding-right: 5px;
+        }
+
+        /* Items dentro del carrito */
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+            font-size: 0.95em;
+        }
+
+        .cart-item-name {
+            font-weight: bold;
+            color: var(--dark-color);
+        }
+
+        .qty-badge {
+            background-color: var(--dark-color);
+            color: var(--white-color);
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            margin-right: 5px;
+        }
+
+        /* Footer del Pedido */
+        .total-section {
+            border-top: 2px solid var(--light-bg);
+            padding-top: 15px;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.3em;
+            font-weight: bold;
+            color: var(--dark-color);
+            margin-bottom: 15px;
+        }
+
+        .btn-confirm {
+            background-color: var(--green-success);
+            color: var(--white-color);
+            border: none;
+            width: 100%;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            box-shadow: 0 4px 6px rgba(39, 174, 96, 0.2);
+        }
+
+        .btn-confirm:hover {
+            background-color: #219653;
+        }
+
+        .btn-cancel {
+            background-color: #95a5a6;
+            color: var(--white-color);
+            border: none;
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.9em;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+
+        .btn-cancel:hover {
+            background-color: #7f8c8d;
+        }
+        #theme-toggle { display: inline-block; margin: 8px 0 0 0; background: var(--primary-color); color: var(--white); border: none; padding: 3px 6px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 0.75em; line-height: 1; box-shadow: 0 3px 8px rgba(0,0,0,0.12); align-self: flex-start; }
+        body.dark-mode h1, body.dark-mode h2, body.dark-mode h3, body.dark-mode h4, body.dark-mode h5, body.dark-mode h6 { color: #fff !important; }
+        body.dark-mode .header-bar, body.dark-mode .item-card, body.dark-mode .filter-buttons, body.dark-mode .order-sidebar, body.dark-mode .ticket-content { background: #222; border-color: #444; }
+        body.dark-mode .ticket-footer, body.dark-mode .ticket-header { background: #1a1a1a; }
+        body.dark-mode .ticket-content { color: #fff; }
+        body.dark-mode .header-bar h1, body.dark-mode .order-sidebar h2, body.dark-mode .ticket-header h2 { color: #fff !important; }
+        .ticket-content { background-color: var(--white-color); color: #222; }
+        .ticket-header h2 { color: var(--primary-red); }
+        .ticket-header p, .ticket-item, .ticket-total, .ticket-body { color: #333; }
+    </style>
+</head>
+<body>
+
+
+    <header class="header-bar">
+        <div style="display:flex; flex-direction:column; gap:10px; width:100%; align-items:flex-start;">
+            <h1>ChefGo | Panel de Pedidos</h1>
+            <button id="theme-toggle">Tema Claro</button>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <a href="main.html" class="btn-nav">🏠 Volver al Inicio</a>
+            <a href="index.html" class="btn-nav" onclick="localStorage.clear();">🚪 Cerrar Sesión</a>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <section class="menu-section">
+            <!-- Botones de filtro -->
+            <div class="filter-buttons">
+                <button class="filter-btn active" data-category="todo">Todo</button>
+                <button class="filter-btn" data-category="principal">Principal</button>
+                <button class="filter-btn" data-category="entrada">Ensaladas</button>
+                <button class="filter-btn" data-category="bebida">Bebidas</button>
+                <button class="filter-btn" data-category="postre">Postres</button>
+                <button class="filter-btn" data-category="acompanamiento">Acompañamientos</button>
+            </div>
+            
+            <div class="menu-grid" id="menu-container">
+            </div>
+        </section>
+
+        <aside class="order-sidebar">
+            <h2>🛒 Tu Pedido</h2>
+            
+            <label for="select-mesa" style="margin-bottom: 5px; font-weight: bold; display: block;">Tipo de Servicio:</label>
+            <select id="select-mesa" class="mesa-selector">
+                <option value="llevar">🚗 Comida para Llevar (Defecto)</option>
+            </select>
+            <small id="mesa-advertencia" style="color: #e74c3c; display: none; margin-top: 5px;">
+                ⚠️ Ya tienes una mesa asignada. Libérala primero en Admin de Mesas para cambiar.
+            </small>
+
+            <div class="order-list" id="order-cart">
+                <p style="text-align: center; color: #95a5a6; margin-top: 30px;">Agrega platillos desde el menú</p>
+            </div>
+
+            <div class="total-section">
+                <div class="total-row">
+                    <span>Total:</span>
+                    <span id="total-amount">$0.00</span>
+                </div>
+                <button class="btn-confirm" onclick="confirmOrder()">Confirmar Pedido</button>
+                <button class="btn-cancel" onclick="cancelOrder()">Cancelar Orden</button>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        const orderCart = [];
+        let total = 0;
+
+        async function loadMenu() {
+            try {
+                const response = await fetch('get_menu.php');
+                
+                if (!response.ok) {
+                    throw new Error(`Error HTTP ${response.status}`);
+                }
+                
+                const items = await response.json();
+                allMenuItems = items; 
+                
+                filterMenu('todo');
+            } catch (error) {
+                console.error('Error al cargar menú:', error);
+                document.getElementById('menu-container').innerHTML = '<p style="color: red;">Error al cargar el menú. Intenta recargar la página.</p>';
+            }
+        }
+
+        async function loadTables() {
+            try {
+                const response = await fetch('get_tables.php');
+                
+                if (!response.ok) {
+                    throw new Error(`Error HTTP ${response.status}`);
+                }
+                
+                const mesas = await response.json();
+                const select = document.getElementById('select-mesa');
+                
+                const mesaSeleccionada = localStorage.getItem('mesaSeleccionada');
+                
+                select.innerHTML = '<option value="llevar">🚗 Comida para Llevar (Defecto)</option>';
+                
+                mesas.forEach((mesa) => {
+                    const opt = document.createElement('option');
+                    opt.value = 'mesa_' + mesa.id_mesa;
+                    let estado = '🟢 Disponible';
+                    if (mesa.estado === 'ocupada') {
+                        const usuario = mesa.usuario_nombre ? mesa.usuario_nombre : 'Ocupada';
+                        estado = `🔴 Ocupada (${usuario})`;
+                    }
+                    opt.textContent = `Mesa #${mesa.numero_mesa} - ${estado}`;
+                    
+                    // Deshabilitar si está ocupada Y no es la mesa del usuario actual
+                    if (mesa.estado === 'ocupada' && (!mesaSeleccionada || 'mesa_' + mesa.id_mesa !== mesaSeleccionada)) {
+                        opt.disabled = true;
+                    }
+                    
+                    select.appendChild(opt);
+                });
+                
+                if (mesaSeleccionada) {
+                    const mesaActual = mesas.find(m => 'mesa_' + m.id_mesa === mesaSeleccionada);
+                    if (mesaActual && mesaActual.estado === 'disponible') {
+                        select.value = mesaSeleccionada;
+                        mostrarAdvertenciaMesa();
+                    } else if (mesaActual && mesaActual.estado === 'ocupada') {
+                        select.value = mesaSeleccionada;
+                        mostrarAdvertenciaMesa();
+                    } else {
+                        localStorage.removeItem('mesaSeleccionada');
+                        select.value = 'llevar';
+                        mostrarAdvertenciaMesa();
+                    }
+                }
+                
+                select.addEventListener('change', (e) => {
+                    const mesaActual = localStorage.getItem('mesaSeleccionada');
+                    if (mesaActual && e.target.value !== mesaActual && e.target.value !== 'llevar') {
+                        alert('Ya tienes una mesa asignada. Debes liberarla primero desde Admin de Mesas.');
+                        e.target.value = mesaActual;
+                    } else if (e.target.value !== 'llevar') {
+                        localStorage.setItem('mesaSeleccionada', e.target.value);
+                        mostrarAdvertenciaMesa();
+                    } else {
+                        localStorage.removeItem('mesaSeleccionada');
+                        mostrarAdvertenciaMesa();
+                    }
+                });
+            } catch (error) {
+                console.error('Error al cargar mesas:', error);
+                const select = document.getElementById('select-mesa');
+                select.innerHTML = '<option value="llevar">🚗 Comida para Llevar</option>';
+            }
+        }
+        
+        function mostrarAdvertenciaMesa() {
+            const mesaSeleccionada = localStorage.getItem('mesaSeleccionada');
+            const advertencia = document.getElementById('mesa-advertencia');
+            if (mesaSeleccionada && mesaSeleccionada !== 'llevar') {
+                advertencia.style.display = 'block';
+            } else {
+                advertencia.style.display = 'none';
+            }
+        }
+
+        function addToCart(item) {
+            const existing = orderCart.find(i => i.id === item.id_item);
+            if (existing) {
+                existing.quantity++;
+            } else {
+                orderCart.push({
+                    id: item.id_item,
+                    name: item.nombre_platillo,
+                    price: parseFloat(item.precio),
+                    quantity: 1
+                });
+            }
+            updateOrderDisplay();
+        }
+
+        function updateOrderDisplay() {
+            const cartDiv = document.getElementById('order-cart');
+            cartDiv.innerHTML = '';
+            total = 0;
+
+            if (orderCart.length === 0) {
+                cartDiv.innerHTML = '<p style="text-align: center; color: #95a5a6; margin-top: 30px;">Agrega platillos desde el menú</p>';
+                document.getElementById('total-amount').innerText = '$0.00';
+                return;
+            }
+
+            orderCart.forEach((item, index) => {
+                total += item.price * item.quantity;
+                
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'cart-item';
+                itemDiv.innerHTML = `
+                    <div>
+                        <span class="qty-badge">${item.quantity}x</span>
+                        <span class="cart-item-name">${item.name}</span>
+                    </div>
+                    <div>
+                        <span>$${(item.price * item.quantity).toFixed(2)}</span>
+                        <button onclick="removeFromCart(${index})" style="background:none; border:none; color:var(--primary-red); cursor:pointer; font-weight:bold; margin-left:10px;">✕</button>
+                    </div>
+                `;
+                cartDiv.appendChild(itemDiv);
+            });
+
+            document.getElementById('total-amount').innerText = `$${total.toFixed(2)}`;
+        }
+
+        function removeFromCart(index) {
+            orderCart.splice(index, 1);
+            updateOrderDisplay();
+        }
+
+        async function confirmOrder() {
+            const selectMesa = document.getElementById('select-mesa');
+            const tipoServicio = selectMesa.value || 'llevar';
+            
+            if (orderCart.length === 0) {
+                alert("El carrito está vacío. Agrega al menos un producto.");
+                return;
+            }
+
+            let idMesa = null;
+            let nombreMesa = 'Comida para Llevar';
+            
+            if (tipoServicio.startsWith('mesa_')) {
+                idMesa = tipoServicio.split('_')[1];
+                nombreMesa = selectMesa.options[selectMesa.selectedIndex].text;
+            } else {
+                idMesa = 0; 
+            }
+
+            const dataToSend = {
+                id_mesa: idMesa,
+                total_amount: total,
+                items: orderCart
+            };
+
+            try {
+                const response = await fetch('checkout.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(dataToSend)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Error HTTP ${response.status}`);
+                }
+                
+                const data = await response.json();
+                if (data.status === 'success') {
+                    if (tipoServicio.startsWith('mesa_')) {
+                        localStorage.setItem('mesaSeleccionada', tipoServicio);
+                    }
+                    
+                    showTicket({
+                        pedido_id: data.pedido_id,
+                        total_confirmado: data.total_confirmado,
+                        items: orderCart
+                    }, nombreMesa);
+                    
+                    orderCart.length = 0;
+                    updateOrderDisplay();
+                } else {
+                    alert(`Error al confirmar pedido: ${data.message}`);
+                }
+            } catch (error) {
+                console.error('Error al enviar el pedido:', error);
+                alert("Error de comunicación con la base de datos.");
+            }
+        }
+
+        function cancelOrder() {
+            if (confirm('¿Estás seguro de que quieres cancelar el pedido actual?')) {
+                orderCart.length = 0;
+                updateOrderDisplay();
+                alert('Pedido cancelado');
+            }
+        }
+
+        let allMenuItems = []; 
+
+        function setupFilters() {
+            const filterButtons = document.querySelectorAll('.filter-btn');
+            
+            filterButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    
+                    const category = button.dataset.category;
+                    filterMenu(category);
+                });
+            });
+        }
+
+        function filterMenu(category) {
+            const container = document.getElementById('menu-container');
+            container.innerHTML = '';
+
+            let filteredItems = allMenuItems;
+
+            if (category !== 'todo') {
+                filteredItems = allMenuItems.filter(item => {
+                    const itemCategory = item.category.toLowerCase();
+                    const filterCategory = category.toLowerCase();
+                    
+                    if (category === 'principal') {
+                        return itemCategory === 'principal' || itemCategory === 'principales';
+                    }
+                    if (category === 'entrada') {
+                        return itemCategory === 'entrada' || itemCategory === 'entradas' || itemCategory === 'ensalada';
+                    }
+                    if (category === 'bebida') {
+                        return itemCategory === 'bebida' || itemCategory === 'bebidas';
+                    }
+                    if (category === 'postre') {
+                        return itemCategory === 'postre' || itemCategory === 'postres';
+                    }
+                    if (category === 'acompanamiento') {
+                        return itemCategory === 'acompañamiento' || itemCategory === 'acompanamiento';
+                    }
+                    
+                    return itemCategory === filterCategory;
+                });
+            }
+
+            filteredItems.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'item-card';
+                card.onclick = () => addToCart(item);
+
+                card.innerHTML = `
+                    <h3>${item.nombre_platillo}</h3>
+                    <div class="price">$${parseFloat(item.precio).toFixed(2)}</div>
+                    <div class="stock">Categoría: <b>${item.category}</b></div>
+                `;
+                container.appendChild(card);
+            });
+
+            if (filteredItems.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #95a5a6; margin-top: 30px;">No hay platillos en esta categoría</p>';
+            }
+        }
+
+        function showTicket(orderData, mesaSeleccionada) {
+            const modal = document.getElementById('ticket-modal');
+            const ticketBody = document.getElementById('ticket-body');
+            const ticketDate = document.getElementById('ticket-date');
+            
+            const now = new Date();
+            ticketDate.textContent = now.toLocaleDateString() + ' ' + now.toLocaleTimeString();
+            
+            let ticketHTML = `
+                <div style="margin-bottom: 15px;">
+                    <strong>Mesa:</strong> ${mesaSeleccionada}<br>
+                    <strong>Número de pedido:</strong> #${orderData.pedido_id || 'N/A'}
+                </div>
+                <div style="border-bottom: 1px solid #eee; margin-bottom: 10px; padding-bottom: 10px;">
+                    <strong>Items ordenados:</strong>
+                </div>
+            `;
+            
+            orderData.items.forEach(item => {
+                ticketHTML += `
+                    <div class="ticket-item">
+                        <span>${item.quantity}x ${item.name}</span>
+                        <span>$${(item.price * item.quantity).toFixed(2)}</span>
+                    </div>
+                `;
+            });
+            
+            ticketHTML += `
+                <div class="ticket-total">
+                    <div class="ticket-item" style="border-top: none; padding-top: 0;">
+                        <span><strong>Total:</strong></span>
+                        <span><strong>$${orderData.total_confirmado}</strong></span>
+                    </div>
+                </div>
+                <div style="text-align: center; margin-top: 15px; color: #7f8c8d; font-size: 0.9em;">
+                    ¡Gracias por tu preferencia!<br>
+                    ChefGo - Restaurante
+                </div>
+            `;
+            
+            ticketBody.innerHTML = ticketHTML;
+            modal.style.display = 'block';
+        }
+
+        function closeTicket() {
+            document.getElementById('ticket-modal').style.display = 'none';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMenu();
+            loadTables();
+            updateOrderDisplay();
+            setupFilters();
+            mostrarAdvertenciaMesa();
+        });
+        
+        window.addEventListener('beforeunload', (e) => {
+            const mesaSeleccionada = localStorage.getItem('mesaSeleccionada');
+            if (mesaSeleccionada && mesaSeleccionada.startsWith('mesa_')) {
+                if (window.location.href.includes('index.html') || document.referrer.includes('index.html')) {
+                    localStorage.removeItem('mesaSeleccionada');
+                }
+            }
+        });
+        
+        document.addEventListener('click', (e) => {
+            if (e.target && e.target.onclick && e.target.onclick.toString().includes('localStorage.clear')) {
+                const mesaSeleccionada = localStorage.getItem('mesaSeleccionada');
+                if (mesaSeleccionada && mesaSeleccionada.startsWith('mesa_')) {
+                    const confirmLiberar = confirm('⚠️ Tienes una mesa asignada. ¿Deseas liberarla al salir?');
+                    if (!confirmLiberar) {
+                        e.preventDefault();
+                        return false;
+                    }
+                }
+                localStorage.removeItem('mesaSeleccionada');
+            }
+        });
+
+        // Theme toggle
+        function setTheme(theme) {
+            const root = document.documentElement.style;
+            document.body.classList.toggle('dark-mode', theme === 'dark');
+            if (theme === 'dark') {
+                root.setProperty('--bg-color', '#000');
+                root.setProperty('--text-color', '#fff');
+                root.setProperty('--primary-color', '#B22222');
+                root.setProperty('--secondary-color', '#fff');
+                root.setProperty('--white', '#333');
+            } else {
+                root.setProperty('--bg-color', '#f4f7f6');
+                root.setProperty('--text-color', '#2c3e50');
+                root.setProperty('--primary-color', '#E74C3C');
+                root.setProperty('--secondary-color', '#3498db');
+                root.setProperty('--white', '#fff');
+            }
+        }
+
+        function updateThemeButtonText() {
+            const currentTheme = localStorage.getItem('theme') || 'light';
+            const button = document.getElementById('theme-toggle');
+            button.textContent = currentTheme === 'light' ? 'Tema Oscuro' : 'Tema Claro';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const theme = localStorage.getItem('theme') || 'light';
+            setTheme(theme);
+            updateThemeButtonText();
+        });
+
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            const currentTheme = localStorage.getItem('theme') || 'light';
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            setTheme(newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeButtonText();
+        });
+    </script>
+
+    <div id="ticket-modal" class="ticket-modal">
+        <div class="ticket-content">
+            <div class="ticket-header">
+                <h2>🍽️ ChefGo</h2>
+                <p>Ticket de Pedido</p>
+                <p id="ticket-date"></p>
+            </div>
+            <div class="ticket-body" id="ticket-body">
+            </div>
+            <div class="ticket-footer">
+                <button class="btn-close-ticket" onclick="closeTicket()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración | Pedidos</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #333;
+            --primary-color: #E74C3C;
+            --secondary-color: #2C3E50;
+            --white: #FFFFFF;
+            --even-row: #f9f9f9;
+            --footer-bg: #f4f4f4;
+        }
+        /* --- ESTILOS GENERALES DEL PANEL --- */
+        body { 
+            font-family: 'Arial', sans-serif; 
+            background-color: var(--bg-color); 
+            margin: 0; 
+            padding: 30px; 
+        }
+        .header { background-color: var(--primary-color); color: var(--white); padding: 25px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-radius: 8px; margin-bottom: 20px; gap: 15px; }
+        .nav-buttons { display: flex; gap: 10px; }
+        .btn-minimal { 
+            background: var(--primary-color); color: var(--white); border: 2px solid var(--primary-color); 
+            padding: 10px 25px; border-radius: 5px; font-weight: 600; 
+            text-decoration: none; margin: 0 10px; transition: 0.3s;
+            display: inline-block;
+        }
+        .btn-minimal:hover { background: var(--white); color: var(--primary-color); }
+        .panel-container { 
+            max-width: 1400px; 
+            margin: auto; 
+            background-color: var(--white); 
+            padding: 30px; 
+            border-radius: 10px; 
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1); 
+        }
+        h1 { 
+            color: var(--primary-color); 
+            border-bottom: 3px solid var(--primary-color); 
+            padding-bottom: 10px; 
+            margin-bottom: 25px;
+        }
+
+        /* --- ESTILOS DE LA TABLA --- */
+        #pedidos-table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-top: 20px;
+        }
+        #pedidos-table th, #pedidos-table td { 
+            padding: 12px 15px; 
+            text-align: left; 
+            border-bottom: 1px solid #e0e0e0;
+        }
+        #pedidos-table th { 
+            background-color: var(--primary-color); 
+            color: var(--white); 
+            font-weight: bold;
+        }
+        #pedidos-table tr:nth-child(even) { 
+            background-color: var(--even-row); 
+        }
+
+        /* --- ESTILOS DE ESTADO --- */
+        .status-pendiente { color: #f39c12; font-weight: bold; }
+        .status-en_preparacion { color: #2980b9; font-weight: bold; }
+        .status-entregado { color: #27ae60; font-weight: bold; }
+        .status-cancelado { color: #e74c3c; font-weight: bold; }
+        .global-footer-nav { 
+        text-align: center; 
+        padding: 40px 0; 
+        background: var(--footer-bg); 
+        border-top: 1px solid #ddd;
+        margin-top: 50px;
+    }
+    .global-footer-nav { 
+        text-align: center; 
+        padding: 40px 0; 
+        background: var(--footer-bg); 
+        border-top: 1px solid #ddd;
+        margin-top: 50px;
+    }
+    .btn-minimal { 
+        display: inline-block;
+        background: var(--white); 
+        color: var(--primary-color); 
+        border: 2px solid var(--primary-color); 
+        padding: 10px 25px; 
+        border-radius: 5px; 
+        font-weight: bold; 
+        text-decoration: none; 
+        margin: 0 10px;
+        transition: 0.2s;
+    }
+    .btn-minimal:hover { 
+        background: var(--primary-color); 
+        color: var(--white); 
+    }
+    #theme-toggle { display: inline-block; margin: 15px 0 0; background: var(--primary-color); color: var(--white); border: none; padding: 6px 10px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 0.95em; line-height: 1; box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
+    body.dark-mode h1, body.dark-mode h2, body.dark-mode h3, body.dark-mode h4, body.dark-mode h5, body.dark-mode h6 { color: #fff !important; }
+    
+    </style>
+    
+</head>
+<body>
+
+
+<div class="header">
+    <h1 style="margin:0; color: white;">📋 Pedidos Realizados por Clientes</h1>
+    <button id="theme-toggle">Tema Claro</button>
+    <div class="nav-buttons">
+        <a href="main.html" class="btn-minimal">Volver al Inicio</a>
+        <a href="index.html" class="btn-minimal" onclick="localStorage.clear()">Cerrar Sesión</a>
+    </div>
+</div>
+
+    <div class="panel-container">
+        <p>Aquí se muestran todos los pedidos registrados en la base de datos.</p>
+
+        <table id="pedidos-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Hora</th>
+                    <th>Cliente/Usuario</th>
+                    <th>Detalle de Items</th>
+                    <th>Total</th>
+                    <th>Estado</th>
+                </tr>
+            </thead>
+            <tbody id="pedidos-body">
+                <tr>
+                    <td colspan="6" style="text-align: center;">Cargando pedidos...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', loadOrders);
+
+        async function loadOrders() {
+            const pedidosBody = document.getElementById('pedidos-body');
+            pedidosBody.innerHTML = '<tr><td colspan="6" style="text-align: center;">Buscando datos en la base de datos...</td></tr>';
+
+            try {
+                // Llama al script PHP para obtener los datos de los pedidos
+                const response = await fetch('get_orders.php');
+                const orders = await response.json();
+
+                // Manejo de errores de PHP (si status es 'error' o 'message' existe)
+                if (orders.message) {
+                    pedidosBody.innerHTML = `<tr><td colspan="6" style="color: red; text-align: center;">Error: ${orders.message}</td></tr>`;
+                    console.error("Error del servidor:", orders.message);
+                    return;
+                }
+                
+                if (orders.length === 0) {
+                    pedidosBody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No hay pedidos registrados.</td></tr>';
+                    return;
+                }
+
+                // Limpiar la tabla y llenarla con datos
+                pedidosBody.innerHTML = ''; 
+                orders.forEach(order => {
+                    const row = document.createElement('tr');
+                    
+                    // Formatear el total y el estado
+                    const totalFormatted = parseFloat(order.total_pedido).toFixed(2);
+                    const statusClass = `status-${order.estado.toLowerCase().replace(/ /g, '_')}`;
+                    const statusText = order.estado.charAt(0).toUpperCase() + order.estado.slice(1).replace(/_/g, ' '); // Pone mayúscula inicial
+
+                    // Crear la fila de la tabla
+                    row.innerHTML = `
+                        <td>#${order.id_pedido}</td>
+                        <td>${new Date(order.fecha_hora).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</td>
+                        <td>${order.nombre_usuario}</td>
+                        <td style="font-size: 0.9em;">${order.detalle_items}</td>
+                        <td>$${totalFormatted}</td>
+                        <td><span class="${statusClass}">${statusText}</span></td>
+                    `;
+                    pedidosBody.appendChild(row);
+                });
+
+            } catch (error) {
+                console.error('Error al cargar los pedidos:', error);
+                pedidosBody.innerHTML = `<tr><td colspan="6" style="color: red; text-align: center;">Error de comunicación con mysql o xampp</td></tr>`;
+            }
+        }
+
+        // Theme toggle
+        function setTheme(theme) {
+            const root = document.documentElement.style;
+            document.body.classList.toggle('dark-mode', theme === 'dark');
+            if (theme === 'dark') {
+                root.setProperty('--bg-color', '#000');
+                root.setProperty('--text-color', '#fff');
+                root.setProperty('--primary-color', '#B22222');
+                root.setProperty('--secondary-color', '#fff');
+                root.setProperty('--white', '#333');
+                root.setProperty('--even-row', '#444');
+                root.setProperty('--footer-bg', '#222');
+            } else {
+                root.setProperty('--bg-color', '#ffffff');
+                root.setProperty('--text-color', '#333');
+                root.setProperty('--primary-color', '#E74C3C');
+                root.setProperty('--secondary-color', '#2C3E50');
+                root.setProperty('--white', '#FFFFFF');
+                root.setProperty('--even-row', '#f9f9f9');
+                root.setProperty('--footer-bg', '#f4f4f4');
+            }
+        }
+
+        function updateThemeButtonText() {
+            const currentTheme = localStorage.getItem('theme') || 'light';
+            const button = document.getElementById('theme-toggle');
+            button.textContent = currentTheme === 'light' ? 'Tema Oscuro' : 'Tema Claro';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const theme = localStorage.getItem('theme') || 'light';
+            setTheme(theme);
+            updateThemeButtonText();
+        });
+
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            const currentTheme = localStorage.getItem('theme') || 'light';
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            setTheme(newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeButtonText();
+        });
+    </script>
+
+</body>
+</html>

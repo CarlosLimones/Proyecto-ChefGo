@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>ChefGo - Acceso</title>
+    <style>
+        :root {
+            --bg-color: #f4f4f4;
+            --text-color: #333;
+            --primary-color: #E74C3C;
+            --secondary-color: #1B396A;
+            --white: #FFFFFF;
+            --modal-bg: rgba(0,0,0,0.5);
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg-color); color: var(--text-color); display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .login-box { background: var(--white); padding: 40px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 350px; text-align: center; border-top: 5px solid var(--primary-color); }
+        h1 { color: var(--primary-color); margin-bottom: 20px; font-weight: bold; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        .btn-primary { background: var(--primary-color); color: var(--white); border: none; padding: 12px; width: 100%; cursor: pointer; border-radius: 5px; font-weight: bold; }
+        .btn-secondary { background: var(--white); color: var(--primary-color); border: 2px solid var(--primary-color); padding: 10px; width: 100%; cursor: pointer; border-radius: 5px; margin-top: 10px; font-weight: bold; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--modal-bg); }
+        .modal-content { background: var(--white); margin: 15% auto; padding: 25px; width: 300px; border-radius: 10px; }
+        #theme-toggle { display: inline-block; margin: 15px 0 20px; background: var(--primary-color); color: var(--white); border: none; padding: 6px 10px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 0.95em; line-height: 1; box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
+        body.dark-mode h1, body.dark-mode h2, body.dark-mode h3, body.dark-mode h4, body.dark-mode h5, body.dark-mode h6 { color: #fff !important; }
+        body.dark-mode .login-box, body.dark-mode .modal-content { background: #222; border-color: #444; }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <h1>ChefGo</h1>
+        <button id="theme-toggle">Tema Claro</button>
+        <form id="loginForm">
+            <input type="email" id="email" placeholder="Correo " required>
+            <input type="password" id="password" placeholder="Contraseña" required>
+            <button type="submit" class="btn-primary">Iniciar Sesión</button>
+        </form>
+        <button class="btn-secondary" onclick="document.getElementById('modalReg').style.display='block'">Crear Usuario</button>
+    </div>
+
+    <div id="modalReg" class="modal">
+        <div class="modal-content">
+            <h3 style="color: var(--primary-color);">Nuevo Registro</h3>
+            <input type="text" id="regNombre" placeholder="Nombre completo">
+            <input type="email" id="regEmail" placeholder="Correo">
+            <input type="password" id="regPass" placeholder="Contraseña">
+            <button class="btn-primary" onclick="registrar()">Registrar</button>
+            <button onclick="document.getElementById('modalReg').style.display='none'" style="margin-top:10px; background:none; border:none; cursor:pointer; color:gray;">Cerrar</button>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('loginForm').onsubmit = async (e) => {
+            e.preventDefault(); 
+            const response = await fetch('login.php', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    email: document.getElementById('email').value,
+                    password: document.getElementById('password').value
+                })
+            });
+            const data = await response.json();
+            if(data.status === 'success') {
+                localStorage.setItem('user_rol', data.rol);
+                window.location.href = 'main.html';
+            } else {
+                alert(data.message);
+            }
+        };
+
+        async function registrar() {
+            const nombre = document.getElementById('regNombre').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const pass = document.getElementById('regPass').value.trim();
+            if(!nombre || !email || !pass) return alert("Campos vacíos");
+
+            const res = await fetch('register_user.php', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ nombre, email, password: pass, rol: 'cliente' })
+            });
+            const d = await res.json();
+            if(d.status === 'success') { alert("Usuario creado"); location.reload(); }
+        }
+
+        // Theme toggle
+        function setTheme(theme) {
+            const root = document.documentElement.style;
+            document.body.classList.toggle('dark-mode', theme === 'dark');
+            if (theme === 'dark') {
+                root.setProperty('--bg-color', '#000');
+                root.setProperty('--text-color', '#fff');
+                root.setProperty('--primary-color', '#B22222');
+                root.setProperty('--secondary-color', '#fff');
+                root.setProperty('--white', '#333');
+                root.setProperty('--modal-bg', 'rgba(0,0,0,0.7)');
+            } else {
+                root.setProperty('--bg-color', '#f4f4f4');
+                root.setProperty('--text-color', '#333');
+                root.setProperty('--primary-color', '#E74C3C');
+                root.setProperty('--secondary-color', '#1B396A');
+                root.setProperty('--white', '#FFFFFF');
+                root.setProperty('--modal-bg', 'rgba(0,0,0,0.5)');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Always set to light on index.html
+            setTheme('light');
+            localStorage.setItem('theme', 'light');
+            updateThemeButtonText();
+        });
+
+        function updateThemeButtonText() {
+            const currentTheme = localStorage.getItem('theme') || 'light';
+            const button = document.getElementById('theme-toggle');
+            button.textContent = currentTheme === 'light' ? 'Tema Oscuro' : 'Tema Claro';
+        }
+
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            const currentTheme = localStorage.getItem('theme') || 'light';
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            setTheme(newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeButtonText();
+        });
+    </script>
+</body>
+</html>
